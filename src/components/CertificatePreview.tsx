@@ -16,20 +16,32 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
 
     try {
       await document.fonts.ready;
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 300)); //  DOM renders hua ya nhi
 
-      const canvas = await html2canvas(certificateRef.current, {
-        scale: 2,
+      // -------- FIX: clone the certificate at 1:1 (no transforms) and capture that ----------
+      const source = certificateRef.current;
+      const clone = source.cloneNode(true) as HTMLElement;
+      clone.style.position = 'fixed';
+      clone.style.left = '-10000px';
+      clone.style.top = '0';
+      clone.style.width = '1122px';
+      clone.style.height = '794px';
+      clone.style.transform = 'none';
+      clone.style.zoom = '1';
+      clone.classList.remove('print-certificate'); 
+      document.body.appendChild(clone);
+
+      const canvas = await html2canvas(clone, {
+        scale: 4,                // high DPI export
         useCORS: true,
-        allowTaint: true,
         backgroundColor: '#ffffff',
-        logging: false,
-        letterRendering: true,
-        foreignObjectRendering: true
+        logging: false
       });
 
-      const imgData = canvas.toDataURL('image/png', 1.0);
+      document.body.removeChild(clone);
+      // --------------------------------------------------------------------------------------
 
+      const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({
         orientation: 'landscape',
         unit: 'mm',
@@ -38,7 +50,6 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
 
       const fileName = `${certificate.candidateName || 'Certificate'}_${certificate.certificateType}.pdf`;
@@ -63,21 +74,31 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
   };
 
   const getCertificateDescription = () => {
+    const { courseName, collegeName, rollNumber, duration, startDate, endDate } = certificate;
+
     switch (certificate.certificateType) {
       case 'completion':
-        return `has successfully completed the course "${certificate.courseName}" from ${certificate.collegeName}${certificate.rollNumber ? ` with Roll Number ${certificate.rollNumber}` : ''}`;
+        return `has successfully completed the course "${courseName}" from ${collegeName}${rollNumber ? ` with Roll Number ${rollNumber}` : ''}. This program spanned ${duration || 'N/A'} (from ${startDate || 'Start Date'} to ${endDate || 'End Date'}). During the tenure, he/she has performed consistently well, demonstrating dedication, strong learning abilities, and professionalism throughout the program.`;
       case 'internship':
-        return `has successfully completed the internship program in "${certificate.courseName}" from ${certificate.collegeName}${certificate.rollNumber ? ` with Roll Number ${certificate.rollNumber}` : ''}`;
+        return `has successfully completed an internship in "${courseName}" at ${collegeName}. The internship lasted ${duration || 'N/A'} (from ${startDate || 'Start Date'} to ${endDate || 'End Date'}). Throughout the internship, he/she showed commendable performance, strong analytical skills, and dedication towards assigned tasks.`;
       case 'job':
-        return `has demonstrated exceptional performance and successfully completed employment in the "${certificate.courseName}" role${certificate.collegeName ? ` at ${certificate.collegeName}` : ''}`;
+        return `has successfully served in the "${courseName}" role${collegeName ? ` at ${collegeName}` : ''}. The employment duration was ${duration || 'N/A'} (from ${startDate || 'Start Date'} to ${endDate || 'End Date'}). During this tenure, he/she demonstrated exceptional commitment, responsibility, and professionalism.`;
       default:
-        return 'for outstanding achievements and dedication';
+        return 'for outstanding achievements and dedication.';
     }
   };
+
+  
+  const certificateId =
+    certificate.certificateId ||
+    `CERT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)
+      .toString()
+      .padStart(4, '0')}`;
 
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl shadow-xl p-6 border border-slate-200">
+        {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-semibold text-slate-800 flex items-center gap-3">
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
@@ -95,7 +116,9 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
           </button>
         </div>
 
+        {/* Certificate Canvas */}
         <div className="bg-slate-50 rounded-lg p-4 overflow-hidden">
+        
           <div className="transform scale-50 origin-top-left w-[200%] h-[141.4%]">
             <div
               ref={certificateRef}
@@ -103,7 +126,7 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
               style={{
                 aspectRatio: '1122/794',
                 fontFamily: 'Arial, Helvetica, sans-serif',
-                 margin: "0 auto"
+                margin: '0 auto'
               }}
             >
               {/* Gradient Border */}
@@ -124,17 +147,16 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
                 >
                   {certificate.companyName || 'COMPANY'}
                 </div>
-                {/* Or use logo instead of text:
-                <img 
-                  src="/path-to-logo.png" 
-                  alt="Watermark" 
-                  className="w-[500px] opacity-5 select-none" 
-                /> */}
+              </div>
+
+              {/* Certificate ID*/}
+              <div className="absolute top-6 right-8 text-sm font-semibold text-gray-700">
+                Certificate ID: {certificateId}
               </div>
 
               {/* Certificate Content */}
               <div className="relative z-10 flex flex-col h-full items-center justify-between p-20">
-                {/* Header */}
+                {/* Title */}
                 <div className="text-center">
                   <h1
                     className="text-5xl font-bold text-blue-900 mb-4 tracking-widest"
@@ -150,12 +172,13 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
                 {/* Candidate Name */}
                 <div className="text-center my-8">
                   <h2
-                    className="text-6xl font-bold text-slate-900 mb-2"
+                    className="text-5xl font-bold text-slate-900 mb-2"
                     style={{ fontFamily: 'Times New Roman, serif', fontStyle: 'italic' }}
                   >
                     {certificate.candidateName || 'Candidate Name'}
                   </h2>
-                  <div className="w-40 h-1 bg-gradient-to-r from-blue-700 via-yellow-500 to-blue-700 mx-auto rounded-full"></div>
+                  <div className="w-50 min-h-0.5 bg-gradient-to-r from-blue-700 via-yellow-500 to-blue-700 mx-auto rounded-full mt-5"></div>
+
                 </div>
 
                 {/* Description */}
@@ -168,30 +191,31 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
                   </p>
                 </div>
 
-                {/* Bottom Section */}
+                {/* Footer */}
                 <div className="flex justify-between w-full items-end pt-12">
-                  {/* Date */}
+                {/* Date */}
                   <div className="text-left">
                     <div className="w-28 h-0.5 bg-slate-800 mb-2"></div>
-                    <p className="text-xs text-slate-500 uppercase tracking-wider">
-                      Date
-                    </p>
-                    <p className="text-base font-semibold text-slate-800">
-                      {certificate.date}
-                    </p>
+                    <p className="text-xs text-slate-500 uppercase tracking-wider">Issue Date</p>
+                    <p className="text-base font-semibold text-slate-800">{certificate.date}</p>
                   </div>
 
-                  {/* Seal */}
-                  <div className="text-center">
-                    <div className="w-28 h-28 border-4 border-yellow-500 rounded-full flex items-center justify-center mb-2 bg-white shadow-md">
+                  {/* Seal aur Address */}
+                  <div className="flex flex-col items-center text-center">
+                    <div className="w-28 h-28 border-4 border-yellow-500 rounded-full flex items-center justify-center mb-3 bg-white shadow-md">
                       <p className="text-xs font-bold text-yellow-600 leading-tight">
-                        {certificate.companyName.split(' ').map((word, i) => (
+                        {(certificate.companyName || 'YR IT Solutions').split(' ').map((word, i) => (
                           <div key={i}>{word}</div>
                         ))}
                       </p>
                     </div>
-                    <p className="text-xs text-slate-500 uppercase tracking-wider">
+                    <p className="text-xs text-slate-500 uppercase tracking-wider mb-1">
                       Official Seal
+                    </p>
+                    <p className="text-sm font-medium">{certificate.companyName || 'YR IT Solutions'}</p>
+                    <p className="text-xs text-gray-600">{certificate.companyAddress || 'Gurugram, Haryana, India'}</p>
+                    <p className="text-xs text-gray-600">
+                      CIN: {certificate.cinNumber || 'UDYAM-HR-11-0057162'}
                     </p>
                   </div>
 
@@ -204,16 +228,14 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
                     <p className="text-base font-semibold text-slate-800">
                       {certificate.signerName}
                     </p>
-                    <p className="text-sm text-slate-600">
-                      {certificate.signerTitle}
-                    </p>
+                    <p className="text-sm text-slate-600">{certificate.signerTitle}</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </div>  
     </div>
   );
 };

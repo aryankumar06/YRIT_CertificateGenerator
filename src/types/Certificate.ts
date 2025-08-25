@@ -1,3 +1,4 @@
+import { Certificate } from './Certificate';
 export interface Certificate {
   candidateName: string;
   collegeName: string;
@@ -5,7 +6,12 @@ export interface Certificate {
   courseName: string;
   certificateType: 'completion' | 'internship' | 'job';
   companyName: string;
+  companyCIN: string;      
+  companyAddress: string;
+  duration: string;
+  cinNumber: string;
   signerName: string;
+  CertificateId: String;
   signerTitle: string;
   date: string;
 }

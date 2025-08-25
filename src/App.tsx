@@ -11,14 +11,19 @@ function App() {
     courseName: '',
     certificateType: 'completion',
     companyName: 'YR IT Solutions',
+    companyAddress: 'Gurugram, Haryana, India',
+    cinNumber: 'UDYAM-HR-11-0057162',   // default CIN
     signerName: 'Ms. Yashika Sharma',
     signerTitle: 'CEO & Founder',
+    duration: '',
     date: new Date().toLocaleDateString('en-US', { 
       year: 'numeric', 
       month: 'long', 
-      day: 'numeric' 
+      day: 'numeric' ,
     })
   });
+  
+  
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
