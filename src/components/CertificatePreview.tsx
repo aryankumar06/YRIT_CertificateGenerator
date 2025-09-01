@@ -16,9 +16,8 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
 
     try {
       await document.fonts.ready;
-      await new Promise(resolve => setTimeout(resolve, 300)); //  DOM renders hua ya nhi
+      await new Promise(resolve => setTimeout(resolve, 300));
 
-      // -------- FIX: clone the certificate at 1:1 (no transforms) and capture that ----------
       const source = certificateRef.current;
       const clone = source.cloneNode(true) as HTMLElement;
       clone.style.position = 'fixed';
@@ -28,18 +27,17 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
       clone.style.height = '794px';
       clone.style.transform = 'none';
       clone.style.zoom = '1';
-      clone.classList.remove('print-certificate'); 
+      clone.classList.remove('print-certificate');
       document.body.appendChild(clone);
 
       const canvas = await html2canvas(clone, {
-        scale: 4,                // high DPI export
+        scale: 4,
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false
       });
 
       document.body.removeChild(clone);
-      // --------------------------------------------------------------------------------------
 
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({
@@ -88,7 +86,6 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
     }
   };
 
-  
   const certificateId =
     certificate.certificateId ||
     `CERT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)
@@ -118,7 +115,6 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
 
         {/* Certificate Canvas */}
         <div className="bg-slate-50 rounded-lg p-4 overflow-hidden">
-        
           <div className="transform scale-50 origin-top-left w-[200%] h-[141.4%]">
             <div
               ref={certificateRef}
@@ -149,9 +145,14 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
                 </div>
               </div>
 
-              {/* Certificate ID*/}
+              {/* Certificate ID */}
               <div className="absolute top-6 right-8 text-sm font-semibold text-gray-700">
                 Certificate ID: {certificateId}
+              </div>
+
+              {/* ---- BLUE LOGO TOP LEFT ---- */}
+              <div className="absolute top-6 left-8">
+                <img src="src\public\hzt logo.svg (1).svg" alt="Company Logo" className="w-48 h-30" />
               </div>
 
               {/* Certificate Content */}
@@ -178,7 +179,6 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
                     {certificate.candidateName || 'Candidate Name'}
                   </h2>
                   <div className="w-50 min-h-0.5 bg-gradient-to-r from-blue-700 via-yellow-500 to-blue-700 mx-auto rounded-full mt-5"></div>
-
                 </div>
 
                 {/* Description */}
@@ -193,14 +193,14 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
 
                 {/* Footer */}
                 <div className="flex justify-between w-full items-end pt-12">
-                {/* Date */}
+                  {/* Date */}
                   <div className="text-left">
                     <div className="w-28 h-0.5 bg-slate-800 mb-2"></div>
                     <p className="text-xs text-slate-500 uppercase tracking-wider">Issue Date</p>
                     <p className="text-base font-semibold text-slate-800">{certificate.date}</p>
                   </div>
 
-                  {/* Seal aur Address */}
+                  {/* Seal and Address */}
                   <div className="flex flex-col items-center text-center">
                     <div className="w-28 h-28 border-4 border-yellow-500 rounded-full flex items-center justify-center mb-3 bg-white shadow-md">
                       <p className="text-xs font-bold text-yellow-600 leading-tight">
@@ -217,10 +217,24 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({ certificate }) 
                     <p className="text-xs text-gray-600">
                       CIN: {certificate.cinNumber || 'UDYAM-HR-11-0057162'}
                     </p>
+
+                    {/* ---- BLACK & WHITE LOGO BELOW CIN ---- */}
+                    <div className="mt-2">
+                      <img src="src\public\1000268635.png" alt="BW Logo" className="w-16 h-auto mx-auto" />
+                    </div>
                   </div>
 
                   {/* Signature */}
                   <div className="text-right">
+                    
+                    
+                    <div className="mb-2">
+                      <img
+                        src="src\public\file_2025-09-01_16.01.18.png"
+                        alt="Authorized Sign"
+                        className="w-40 h-auto ml-auto"
+                      />
+                    </div>
                     <div className="w-32 h-0.5 bg-slate-800 mb-2 ml-auto"></div>
                     <p className="text-xs text-slate-500 uppercase tracking-wider">
                       Authorized Signature
